@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LL Exam Result - JPG Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: #eef6fa;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #222;
+    padding: 20px;
+  }
+
+  /* ================= FORM PANEL ================= */
+  .form-panel {
+    width: 860px;
+    max-width: 96%;
+    margin: 0 auto 20px;
+    background: #ffffff;
+    border: 1px solid #c9dde8;
+    border-radius: 10px;
+    padding: 18px 22px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+
+  .form-panel h2 {
+    font-size: 18px;
+    color: #0b6bb5;
+    margin-bottom: 14px;
+    border-bottom: 2px solid #e1eef7;
+    padding-bottom: 8px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 18px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .form-group.full-width {
+    grid-column: 1 / -1;
+  }
+
+  .form-group label {
+    font-size: 12.5px;
+    font-weight: bold;
+    color: #345;
+    margin-bottom: 4px;
+  }
+
+  .form-group input,
+  .form-group select {
+    padding: 8px 10px;
+    font-size: 14px;
+    border: 1px solid #b8cfdc;
+    border-radius: 6px;
+    outline: none;
+    background: #fff;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus {
+    border-color: #1c8ef0;
+    box-shadow: 0 0 0 2px rgba(28,142,240,0.15);
+  }
+
+  .action-row {
+    margin-top: 16px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 11px 22px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.12s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-generate {
+    background: linear-gradient(180deg, #1c8ef0 0%, #0575e6 100%);
+  }
+
+  .btn-download {
+    background: linear-gradient(180deg, #2eab4e 0%, #1f8a3b 100%);
+  }
+
+  /* ================= PREVIEW / CAPTURE AREA ================= */
+  .preview-wrapper {
+    width: 860px;
+    max-width: 96%;
+    margin: 0 auto;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+  }
+
+  #captureArea {
+    width: 860px;
+    height: 540px;
+    background-color: #d8effa;
+    padding: 0 42px;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+  }
+
+  .exam-result-box {
+    width: 776px;
+    height: 540px;
+    border-left: 1.5px solid #9bb8c9;
+    border-right: 1.5px solid #9bb8c9;
+    background-color: #ffffff;
+    padding-top: 22px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* PASS / FAIL Tilted Graphic — extra padding so tick never overflows */
+  .pass-fail-container {
+    display: inline-block;
+    transform: rotate(-15deg);
+    padding: 46px 38px 10px 12px;
+    margin-bottom: 8px;
+    margin-left: -24px;
+  }
+
+  .pf-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
+  .pf-text {
+    font-size: 36px;
+    font-weight: 900;
+    color: #111111;
+    letter-spacing: 2.5px;
+    font-family: Arial, Helvetica, sans-serif;
+    width: 125px;
+    text-align: right;
+  }
+
+  .pf-box {
+    width: 44px;
+    height: 42px;
+    border: 3.5px solid #111111;
+    position: relative;
+    background: #fff;
+  }
+
+  /* Raster PNG tick generated via Canvas */
+  .red-tick-img {
+    position: absolute;
+    left: -2px;
+    top: -28px;
+    width: 78px;
+    height: 78px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .fail-tick-img {
+    display: none;
+    position: absolute;
+    left: -2px;
+    top: -28px;
+    width: 78px;
+    height: 78px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* Applicant Info */
+  .info-line {
+    font-size: 17px;
+    font-weight: bold;
+    margin-bottom: 6px;
+    font-family: "Times New Roman", Georgia, serif;
+    letter-spacing: 0.2px;
+  }
+
+  .info-label {
+    color: #856438;
+  }
+
+  .info-value {
+    color: #235d9a;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 16.5px;
+  }
+
+  /* Congratulations block */
+  .congrats-block {
+    margin-top: 26px;
+    font-size: 17px;
+    font-weight: bold;
+    color: #2b7a36;
+    line-height: 1.65;
+    font-family: "Times New Roman", Georgia, serif;
+  }
+
+  .score-red {
+    color: #a92323;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 18px;
+  }
+
+  /* Bottom Message */
+  .success-line {
+    margin-top: 32px;
+    font-size: 22px;
+    font-weight: bold;
+    color: #1c7c1c;
+    font-family: Arial, Helvetica, sans-serif;
+    letter-spacing: -0.2px;
+    max-width: 700px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.35;
+  }
+
+  /* FAIL Mode Styling */
+  .fail-mode .red-tick-img {
+    display: none;
+  }
+
+  .fail-mode .fail-tick-img {
+    display: block;
+  }
+
+  .fail-mode .congrats-block {
+    color: #a92323;
+  }
+
+  .fail-mode .success-line {
+    color: #a92323;
+  }
+
+  @media (max-width: 900px) {
+    .form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ================= INPUT FORM ================= -->
+  <div class="form-panel">
+    <h2>📝 Result Details Input</h2>
+    <div class="form-grid">
+
+      <div class="form-group full-width">
+        <label>Result Category / Message Type</label>
+        <select id="inpCategory">
+          <option value="pass_generated" selected>✅ PASS – Learner Licence Generated Successfully</option>
+          <option value="pass_not_approved">⚠️ PASS – Not Approved (Same Applicant Name / Approach RTO)</option>
+          <option value="fail">❌ FAIL – LL Test Failed</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Applicant Name</label>
+        <input type="text" id="inpName" value="AKASH YADAV">
+      </div>
+
+      <div class="form-group">
+        <label>Application Number</label>
+        <input type="text" id="inpAppNo" value="5761917426">
+      </div>
+
+      <div class="form-group">
+        <label>Marks Scored</label>
+        <input type="number" id="inpMarks" value="15" min="0">
+      </div>
+
+      <div class="form-group">
+        <label>Total Marks</label>
+        <input type="number" id="inpTotal" value="15" min="1">
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn btn-generate" onclick="updatePreview()">🔄 Update Preview</button>
+      <button class="btn btn-download" onclick="downloadJPG()">⬇️ Download JPG</button>
+    </div>
+  </div>
+
+  <!-- ================= CAPTURE AREA ================= -->
+  <div class="preview-wrapper">
+    <div id="captureArea">
+      <div class="exam-result-box" id="examBox">
+
+        <!-- PASS / FAIL Tilted -->
+        <div class="pass-fail-container">
+          <div class="pf-row">
+            <div class="pf-text">PASS</div>
+            <div class="pf-box">
+              <img id="tickImg" class="red-tick-img" alt="Pass Tick" />
+              <img id="crossImg" class="fail-tick-img" alt="Fail Cross" />
+            </div>
+          </div>
+          <div class="pf-row">
+            <div class="pf-text">FAIL</div>
+            <div class="pf-box"></div>
+          </div>
+        </div>
+
+        <!-- Applicant Details -->
+        <div class="info-line">
+          <span class="info-label">Applicant Name : </span>
+          <span class="info-value" id="dispName">AKASH YADAV</span>
+        </div>
+
+        <div class="info-line">
+          <span class="info-label">Application Number : </span>
+          <span class="info-value" id="dispAppNo">5761917426</span>
+        </div>
+
+        <!-- Congratulations -->
+        <div class="congrats-block" id="congratsBlock">
+          <div id="congratsLine1">Congratulations you have passed in LL Test</div>
+          <div>
+            You scored <span class="score-red" id="dispMarks">15</span> Out of <span class="score-red" id="dispTotal">15</span> marks .
+          </div>
+        </div>
+
+        <!-- Bottom Message -->
+        <div class="success-line" id="successLine">
+          Learner Licence Generated successfully for this application
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT ================= -->
+  <script>
+    // Generate Raster PNG Tick & Cross via Canvas (100% html2canvas safe)
+    function generateTickAndCrossPNG() {
+      // 1. Red Tick
+      const tickCanvas = document.createElement("canvas");
+      tickCanvas.width = 180;
+      tickCanvas.height = 180;
+      const tctx = tickCanvas.getContext("2d");
+      tctx.clearRect(0, 0, 180, 180);
+      tctx.strokeStyle = "#c62828";
+      tctx.lineWidth = 22;
+      tctx.lineCap = "round";
+      tctx.lineJoin = "round";
+      tctx.beginPath();
+      tctx.moveTo(20, 104);
+      tctx.lineTo(56, 144);
+      tctx.lineTo(156, 16);
+      tctx.stroke();
+      document.getElementById("tickImg").src = tickCanvas.toDataURL("image/png");
+
+      // 2. Red Cross (FAIL)
+      const crossCanvas = document.createElement("canvas");
+      crossCanvas.width = 180;
+      crossCanvas.height = 180;
+      const cctx = crossCanvas.getContext("2d");
+      cctx.clearRect(0, 0, 180, 180);
+      cctx.strokeStyle = "#c62828";
+      cctx.lineWidth = 22;
+      cctx.lineCap = "round";
+      cctx.beginPath();
+      cctx.moveTo(30, 30);
+      cctx.lineTo(150, 150);
+      cctx.moveTo(150, 30);
+      cctx.lineTo(30, 150);
+      cctx.stroke();
+      document.getElementById("crossImg").src = crossCanvas.toDataURL("image/png");
+    }
+
+    function updatePreview() {
+      const name     = document.getElementById("inpName").value || "N/A";
+      const appNo    = document.getElementById("inpAppNo").value || "N/A";
+      const marks    = document.getElementById("inpMarks").value || "0";
+      const total    = document.getElementById("inpTotal").value || "0";
+      const category = document.getElementById("inpCategory").value;
+
+      document.getElementById("dispName").textContent  = name.toUpperCase();
+      document.getElementById("dispAppNo").textContent = appNo;
+      document.getElementById("dispMarks").textContent = marks;
+      document.getElementById("dispTotal").textContent = total;
+
+      const box       = document.getElementById("examBox");
+      const congrats1 = document.getElementById("congratsLine1");
+      const successLn = document.getElementById("successLine");
+
+      box.classList.remove("fail-mode");
+
+      if (category === "pass_generated") {
+        congrats1.textContent = "Congratulations you have passed in LL Test";
+        successLn.textContent = "Learner Licence Generated successfully for this application";
+      } else if (category === "pass_not_approved") {
+        congrats1.textContent = "Congratulations you have passed in LL Test";
+        successLn.textContent = `${appNo} is not Approved, Details found with the same applicant name. Please approach RTO Office.`;
+      } else if (category === "fail") {
+        box.classList.add("fail-mode");
+        congrats1.textContent = "Sorry! you have failed in LL Test";
+        successLn.textContent = "Please re-attempt the Learner Licence Test.";
+      }
+    }
+
+    document.querySelectorAll("input, select").forEach(el => {
+      el.addEventListener("input", updatePreview);
+      el.addEventListener("change", updatePreview);
+    });
+
+    function downloadJPG() {
+      const target = document.getElementById("captureArea");
+
+      // Wait a tiny frame so images are painted
+      setTimeout(() => {
+        html2canvas(target, {
+          backgroundColor: "#d8effa",
+          scale: 2.5,
+          useCORS: false,
+          allowTaint: false,
+          width: 860,
+          height: 540,
+          logging: false
+        }).then(canvas => {
+          const link = document.createElement("a");
+          const name = document.getElementById("inpName").value || "Result";
+          const category = document.getElementById("inpCategory").value;
+          link.download = `LL_Result_${name.replace(/\s+/g, "_")}_${category}.jpg`;
+          link.href = canvas.toDataURL("image/jpeg", 0.96);
+          link.click();
+        }).catch(err => {
+          console.error("Download error:", err);
+          alert("Download mein problem aayi.");
+        });
+      }, 120);
+    }
+
+    // Init
+    generateTickAndCrossPNG();
+    updatePreview();
+  </script>
+</body>
+</html>
